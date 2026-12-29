@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/cover.png" alt="Cover: a mannequin with body sensors sending signals to a gateway" width="100%" />
+  <img src="assets/cover.png" alt="Two signals over time, an irregular one for walking and a nearly flat one for lying" width="100%" />
 </p>
 
 # Efficient information distribution in Internet of Medical Things (IoMT) scenarios
