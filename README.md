@@ -2,54 +2,83 @@
   <img src="assets/cover.png" alt="Cover: a mannequin with body sensors sending signals to a gateway" width="100%" />
 </p>
 
-# Efficient information distribution in Internet of Medical Things (IoMT) scenarios
+# Efficient Information Distribution in the Internet of Medical Things
 
-The Internet of Medical Things (IoMT) is playing a central role in the healthcare industry to improve the living conditions of individuals through suitable technological solutions. Clearly, such advanced systems work by processing complex data continuously produced across a variety of different scenarios, such as physical and environmental signals.
-Nevertheless, data coming from all of these sensors can easily saturate the capacity of communication networks, which makes it necessary to design a proper transmission process capable of preserving the reliability of the network at cost of the lowest possible leak of information.
+Wearable medical sensors produce so much data that they can saturate a communication network. This project asks how much of that data really has to be sent. It shows that many signals carry the same information, and that a few of them are enough to recognize what a person is doing.
 
-## Requirements
-To make sure you have all the packages you need to run the scripts, download this folder and run:
-`sh install.sh`
-All the packages will be installed with pip.
+The full discussion is in the [report](tex/report.pdf), written with Tullia Fontana and Nicolás Ortiz de Zárate.
 
-## Load data
-Dataset available [here](https://archive.ics.uci.edu/ml/datasets/OPPORTUNITY+Activity+Recognition).
+## Method
 
-Sensors are located as shown in the figure below.
-<p align="center">
-  <img src="imgs/sensor_imgs.png" width="800" />
-</p>
+1. **Find the redundancy.** A principal component analysis measures how correlated the signals are.
+2. **Reduce the data.** Clustering replaces many signals with a few representative ones.
+3. **Check what is lost.** A classifier trained on the original data has to recognize the activity from the reduced data.
 
+## Dataset
 
-In particular, `dfHelper.py` contains useful functions to load the data and collect them into an organized df.
-
-## Principal components analysis
-For each of the sensor type, we perform a PCA and we compute the explained variance. Such quantity gives indeed an estimation of how much variance of the original dataset is encoded in each component, thus, indirectly, it refers to the amount of correlation of the original features. 
-
-A possible result follows:
+We use the [OPPORTUNITY Activity Recognition dataset](https://archive.ics.uci.edu/ml/datasets/OPPORTUNITY+Activity+Recognition), recorded by sensors worn during everyday activities. The sensors are placed as follows:
 
 <p align="center">
-  <img src="imgs/ppca.png" width="700" />
+  <img src="imgs/sensor_imgs.png" alt="Position of the sensors on the body" width="800" />
 </p>
 
-From a physical point of view such observations suggest that there is high correlation among data from the same sensor, thus that it is possible to consider only a few sensors for each type. 
+[`dfHelper.py`](dfHelper.py) contains the functions that load the data and organize it into a table.
 
-## Clustering and validation
+## Results
 
-1. **Clustering**: we consider data referring to two locomotion activities, walking and lying, and for each millisecond we apply KMeans clustering with 1 to 4 centers, example of the results:
+### Principal component analysis
 
-    <p align="center">
-      <img src="imgs/clustering.png" width="600" />
-    </p>
-  
-2. **Binary classification**: we try to give an answer to the following question: how well can we still distinguish high level activity after clustering? The approach is straightforward: we train a binary classifier, for the sake of simplicity, on part of the original features and validate its performances on a test subset. Finally, we test the accuracy of our model on the data obtained from the signals of the centroids obtained through KMeans. Two approaches are exploited:
+We run a PCA for each type of sensor and compute the explained variance, which tells how much of the original information each component keeps.
 
-      - **Logistic Regression**: we build a dataset of amplitudes labeled with the corresponding locomotion activity, walking or lying, train a logistic regression and test it on the cluster data; accuracy scores follow:
-        <p align="center">
-          <img src="imgs/logistic_regression.png" width="300" />
-        </p>
+<p align="center">
+  <img src="imgs/ppca.png" alt="Explained variance of the principal components for each sensor type" width="700" />
+</p>
 
-      - **Neural Model**: binary classifier of time-series by means of TSAI with InceptionTime architecture.
+Signals from the same type of sensor are highly correlated, so a few sensors of each type are enough.
 
+### Clustering
 
+We consider two activities, walking and lying. For each millisecond we group the signals with k-means, using from 1 to 4 centers.
 
+<p align="center">
+  <img src="imgs/clustering.png" alt="Sensor signals and cluster centers" width="600" />
+</p>
+
+### Classification
+
+Can we still tell walking from lying after the clustering? We train a classifier on part of the original data, then test it on the cluster centers. We try two models:
+
+- **Logistic regression** on the amplitude of the signals
+- **InceptionTime**, a neural network for time series, from the `tsai` library
+
+The logistic regression keeps an accuracy between 0.86 and 0.97:
+
+| Centers | IMU accelerometer | IMU gyroscope | Triaxial accelerometer |
+| --- | --- | --- | --- |
+| 1 | 0.97 | 0.95 | 0.86 |
+| 2 | 0.95 | 0.94 | 0.92 |
+| 3 | 0.95 | 0.95 | 0.93 |
+| 4 | 0.96 | 0.95 | 0.93 |
+
+## Getting started
+
+```bash
+git clone https://github.com/nicolezattarin/IoMT-efficient-information-distribution.git
+cd IoMT-efficient-information-distribution
+sh install.sh
+```
+
+Then download the [dataset](https://archive.ics.uci.edu/ml/datasets/OPPORTUNITY+Activity+Recognition).
+
+| Path | Content |
+| --- | --- |
+| [`pca/pca.ipynb`](pca/pca.ipynb) | Principal component analysis |
+| [`clustering/WalkingLaying_cluster.py`](clustering/WalkingLaying_cluster.py) | Clustering of one recording |
+| [`clustering/run_clustering.sh`](clustering/run_clustering.sh) | Clustering of all subjects and runs |
+| [`clustering/WalkingLaying_classifier_amplitude.ipynb`](clustering/WalkingLaying_classifier_amplitude.ipynb), [`WalkingLaying_classifier.ipynb`](clustering/WalkingLaying_classifier.ipynb) | Classifiers |
+| [`network`](network) | Network simulations and their plots |
+| [`slides`](slides), [`tex`](tex) | Presentation and report |
+
+## License
+
+Released under the [GNU General Public License](LICENSE).
